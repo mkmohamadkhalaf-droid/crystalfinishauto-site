@@ -55,6 +55,43 @@
   player.addEventListener('click', (event) => { if (event.target === player) closePlayer(); });
   player.addEventListener('close', () => $('#player-frame').replaceChildren());
 
+  // Question and answer box. Delegated, so it keeps working after the page updates itself.
+  const say = (text, who) => {
+    const bubble = document.createElement('p');
+    bubble.className = who;
+    bubble.textContent = text;
+    $('.chat-log').append(bubble);
+    bubble.scrollIntoView({ block: 'nearest' });
+  };
+  const toggleChat = () => {
+    const panel = $('#chat-panel');
+    panel.hidden = !panel.hidden;
+    $('.chat-open').setAttribute('aria-expanded', String(!panel.hidden));
+    (panel.hidden ? $('.chat-open') : $('.chat-form input')).focus();
+  };
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-chat-toggle]')) return toggleChat();
+    const ask = event.target.closest('[data-ask]');
+    if (!ask) return;
+    say(ask.textContent, 'chat-me');
+    say(ask.dataset.answer, 'chat-them');
+  });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#chat-panel').hidden) toggleChat(); });
+  document.addEventListener('submit', (event) => {
+    if (!event.target.matches('.chat-form')) return;
+    event.preventDefault();
+    const input = $('input', event.target);
+    const typed = input.value.trim();
+    if (!typed) return;
+    // The answer sharing the most words with the question wins.
+    const words = typed.toLowerCase().match(/[a-z]+/g) || [];
+    const score = (button) => button.dataset.words.split(' ').filter((key) => words.some((w) => w === key || (key.length > 3 && w.startsWith(key)))).length;
+    const [best] = [...document.querySelectorAll('[data-ask]')].sort((a, b) => score(b) - score(a));
+    say(typed, 'chat-me');
+    say(score(best) ? best.dataset.answer : $('#chat-panel').dataset.fallback, 'chat-them');
+    input.value = '';
+  });
+
   // Quote request form.
   const form = $('#quote-form');
   const done = $('#quote-done');
