@@ -92,8 +92,38 @@
     input.value = '';
   });
 
+  // Booking page: dates from today to one year ahead.
+  const bookForm = $('#book-form');
+  if (bookForm) {
+    const day = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const today = new Date();
+    const last = new Date(today);
+    last.setFullYear(last.getFullYear() + 1);
+    const { date } = bookForm.elements;
+    date.min = day(today);
+    date.max = day(last);
+    bookForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = (name) => bookForm.elements[name].value.trim();
+      const problem = (!value('service') && 'Please choose a service.')
+        || ((!value('date') || value('date') < date.min || value('date') > date.max) && 'Please choose a date within the next year.')
+        || (!value('time') && 'Please choose a time.')
+        || (!value('name') && 'Please enter your name.')
+        || (!value('address') && 'Please tell us your vehicle or property address.');
+      $('#book-error').hidden = !problem;
+      $('#book-error').textContent = problem || '';
+      if (problem) return;
+      const service = bookForm.querySelector('[name="service"]:checked').nextElementSibling.textContent;
+      const lines = ['Booking request', `Service: ${service}`, `Date: ${value('date')}`, `Time: ${value('time')}`, `Name: ${value('name')}`, `Vehicle/address: ${value('address')}`];
+      if (value('notes')) lines.push(`Notes: ${value('notes')}`);
+      location.href = `sms:${bookForm.dataset.sms}?&body=${encodeURIComponent(lines.join('\n'))}`;
+      $('#book-hint').hidden = false;
+    });
+  }
+
   // Quote request form.
   const form = $('#quote-form');
+  if (!form) return; // Only the front page has the quote form and the parts below.
   const done = $('#quote-done');
   const errorBox = $('#form-error');
   const photoInput = $('#photo-input');
